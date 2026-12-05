@@ -68,3 +68,48 @@ export async function loadOverview(): Promise<OverviewResult> {
   if (!response.ok) throw new Error('运营概览读取失败')
   return await response.json()
 }
+
+export type DispatchQuota = {
+  班组: string
+  班次: string
+  当班可出勤人数: string
+  已占人数: string
+  可用人数: string
+  值班日期?: string
+}
+
+export type DispatchSlip = EntryRow & {
+  受理号: string
+  准派确认: string
+  准派回执?: string
+  出发签报号: string
+  份额状态: string
+  可办动作: string
+  可办动作列表: string[]
+}
+
+export type ReceiptResult = {
+  receipt_no: string
+  kind: string
+  ok: boolean
+  message: string
+  entry: DispatchSlip
+}
+
+export async function loadQuotaPool(): Promise<DispatchQuota[]> {
+  const response = await request('/api/dispatch_order/quota')
+  if (!response.ok) throw new Error('出勤份额池读取失败')
+  return (await response.json()).items as DispatchQuota[]
+}
+
+export async function loadDepartureSlips(): Promise<DispatchSlip[]> {
+  const response = await request('/api/dispatch_order/slips')
+  if (!response.ok) throw new Error('调度出发凭条读取失败')
+  return (await response.json()).items as DispatchSlip[]
+}
+
+export async function lookupReceipt(receiptNo: string): Promise<ReceiptResult> {
+  const response = await request(`/api/dispatch_order/receipts/${encodeURIComponent(receiptNo)}`)
+  if (!response.ok) throw new Error(`回执 ${receiptNo} 不存在，无法查回原申请`)
+  return (await response.json()) as ReceiptResult
+}
